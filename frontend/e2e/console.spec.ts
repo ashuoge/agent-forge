@@ -13,7 +13,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 async function login(page: Page) {
   await page.goto("/login");
-  await page.getByLabel("Email", { exact: true }).fill("owner@agentforge.local");
+  await page.getByLabel("Email", { exact: true }).fill("owner@agentforge.io");
   await page.getByLabel("Password", { exact: true }).fill("agentforge123");
   await page.getByLabel(/^Tenant/).fill("default");
   await page.getByRole("button", { name: "Sign in" }).click();

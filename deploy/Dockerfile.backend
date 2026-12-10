@@ -1,4 +1,3 @@
-# syntax=docker/dockerfile:1
 # AgentForge backend image. Non-root, minimal, multi-stage.
 # Build context is the repository root (see deploy/docker-compose.yml).
 FROM python:3.11-slim AS base

@@ -161,7 +161,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--timeout", type=float, default=30.0)
     parser.add_argument("--max-error-rate", type=float, default=0.01)
     parser.add_argument("--min-qps", type=float, default=None)
-    parser.add_argument("--email", default="owner@agentforge.local")
+    parser.add_argument("--email", default="owner@agentforge.io")
     parser.add_argument("--password", default="agentforge123")
     parser.add_argument("--tenant", default="default")
     return parser

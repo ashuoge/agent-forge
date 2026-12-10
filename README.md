@@ -6,17 +6,78 @@ content-addressed artifact that can be promoted, canaried and rolled back in und
 seconds without restarting the service. Evaluation, tracing, cost accounting, multi-tenancy,
 RBAC/ACL, audit, rate limiting and an Agentic SRE loop are built in.
 
-```
-Console (React) ──HTTP/SSE──> FastAPI ──> Agent runtime (LangGraph: react / plan_execute)
-                                  │             │
-                                  │             ├─ Model gateway (aliases, fallback, cache, metering)
-                                  │             ├─ Tool gateway (JSON Schema, ACL, OPA, retry/circuit breaker, MCP)
-                                  │             └─ RAG (hybrid retrieval, injection isolation, citations)
-                                  ├─ Behaviour artifacts, slots, canary, rollback
-                                  ├─ Evaluation gates, judge calibration, online sampling
-                                  ├─ Traces, golden signals, cost attribution
-                                  └─ Agentic SRE (Alertmanager → triage → L0–L3 action → postmortem)
-Postgres · Redis · Qdrant · OPA · Ollama · Prometheus/Alertmanager · OTel
+## Screenshots
+
+| Chat | Agents |
+| --- | --- |
+| ![Chat](docs/screenshots/chat.jpg) | ![Agents](docs/screenshots/agents.jpg) |
+
+| Knowledge | Tools |
+| --- | --- |
+| ![Knowledge](docs/screenshots/knowledge.jpg) | ![Tools](docs/screenshots/tools.jpg) |
+
+| Evaluation | Traces |
+| --- | --- |
+| ![Evaluation](docs/screenshots/evaluation.jpg) | ![Traces](docs/screenshots/traces.jpg) |
+
+| Behavior | Admin |
+| --- | --- |
+| ![Behavior](docs/screenshots/behavior.jpg) | ![Admin](docs/screenshots/admin.jpg) |
+
+## Architecture
+
+```mermaid
+flowchart TB
+    subgraph Client
+        UI[React console]
+        SDK[API / SDK clients]
+    end
+
+    subgraph Control[Control plane · FastAPI]
+        AUTH[Auth · RBAC/ACL · audit]
+        BEH[Behaviour registry<br/>agent.yaml → artifact hash]
+        EVAL[Evaluation datasets · runs · gates]
+        OBS[Traces · cost · metrics]
+        SRE[Agentic SRE]
+    end
+
+    subgraph Runtime[Agent runtime]
+        LG[LangGraph<br/>react / plan_execute]
+        MG[Model gateway<br/>aliases · fallback · cache · metering]
+        TG[Tool gateway<br/>schema · ACL · retry · circuit breaker]
+        RAG[RAG<br/>hybrid retrieval · citations]
+    end
+
+    subgraph Data[Data and infrastructure]
+        PG[(PostgreSQL)]
+        RD[(Redis)]
+        QD[(Qdrant)]
+        OPA[OPA policy]
+        OLL[Ollama / model providers]
+        PROM[Prometheus / Alertmanager]
+        OTEL[OTel collector]
+    end
+
+    UI -->|HTTP + SSE| AUTH
+    SDK -->|REST + API key| AUTH
+    AUTH --> BEH
+    AUTH --> EVAL
+    AUTH --> OBS
+    AUTH --> SRE
+    BEH --> LG
+    LG --> MG
+    LG --> TG
+    LG --> RAG
+    MG --> OLL
+    TG --> OPA
+    RAG --> QD
+    AUTH --> PG
+    AUTH --> RD
+    EVAL --> PG
+    OBS --> PROM
+    OBS --> OTEL
+    SRE --> PROM
+    SRE --> PG
 ```
 
 ## Status
@@ -56,7 +117,7 @@ Console: <http://localhost:5173> · API docs: <http://localhost:8000/docs> ·
 Prometheus: <http://localhost:9090> · Alertmanager: <http://localhost:9093> ·
 Grafana: <http://localhost:3000>
 
-Development logins (`password: agentforge123`): `owner@agentforge.local`, `dev@agentforge.local`, `viewer@agentforge.local`
+Development logins (`password: agentforge123`): `owner@agentforge.io`, `dev@agentforge.io`, `viewer@agentforge.io`
 (tenant `default`).
 
 ## Product tour

@@ -43,7 +43,7 @@ export default function BehaviorPage() {
   async function loadAgents(select?: string) {
     const page = await api.get<{ items: Agent[] }>("/api/v1/agents?size=100");
     setAgents(page.items);
-    const next = select ?? agentId ?? page.items[0]?.id ?? "";
+    const next = select || agentId || page.items[0]?.id || "";
     if (next) await selectAgent(next);
   }
 

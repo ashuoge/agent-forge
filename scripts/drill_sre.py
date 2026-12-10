@@ -137,7 +137,7 @@ def build_parser() -> argparse.ArgumentParser:
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
     parser.add_argument("--base-url", default="http://127.0.0.1:8000")
-    parser.add_argument("--email", default="owner@agentforge.local")
+    parser.add_argument("--email", default="owner@agentforge.io")
     parser.add_argument("--password", default="agentforge123")
     parser.add_argument("--tenant", default="default")
     return parser

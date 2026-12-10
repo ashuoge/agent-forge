@@ -104,9 +104,9 @@ async def _get_or_create_tenant(session) -> Tenant:
 
 async def _ensure_users(session, tenant: Tenant) -> None:
     wanted = [
-        ("owner@agentforge.local", "owner"),
-        ("dev@agentforge.local", "developer"),
-        ("viewer@agentforge.local", "viewer"),
+        ("owner@agentforge.io", "owner"),
+        ("dev@agentforge.io", "developer"),
+        ("viewer@agentforge.io", "viewer"),
     ]
     for email, role in wanted:
         exists = (
@@ -284,7 +284,7 @@ async def main() -> None:
     print("Seed complete.")
     print(f"  tenant      : {DEFAULT_TENANT}")
     print(
-        f"  users       : owner@agentforge.local / dev@agentforge.local / viewer@agentforge.local  (password: {DEV_PASSWORD})"
+        f"  users       : owner@agentforge.io / dev@agentforge.io / viewer@agentforge.io  (password: {DEV_PASSWORD})"
     )
     if raw_key:
         print(f"  api key     : {raw_key}   (store it now; only its hash is kept)")
