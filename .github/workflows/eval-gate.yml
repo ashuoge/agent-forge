@@ -1,0 +1,49 @@
+name: eval-gate
+
+on:
+  pull_request:
+    paths:
+      - "agents/**"
+      - "prompts/**"
+      - "policies/**"
+      - "evals/**"
+      - "backend/app/behavior/**"
+      - "backend/app/evals/**"
+      - "scripts/compile_behavior.py"
+      - "scripts/eval_regression.py"
+
+permissions:
+  contents: read
+
+jobs:
+  behaviour-gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install backend
+        run: python -m pip install -e "./backend[dev]"
+
+      - name: Migration compatibility
+        run: python scripts/check_migrations.py
+
+      - name: Compile every behaviour artifact
+        run: python scripts/compile_behavior.py
+
+      - name: Behaviour/evals unit tests
+        run: python -m pytest backend/tests/test_behavior.py backend/tests/test_evals.py -q
+
+      - name: Offline evaluation gate
+        run: python scripts/eval_regression.py --suite customer-support-v1 --top-k 5
+
+      - name: Upload evaluation report
+        uses: actions/upload-artifact@v4
+        with:
+          name: evaluation-report
+          path: docs/evaluation-report.md
+          retention-days: 30

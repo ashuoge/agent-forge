@@ -1,0 +1,17 @@
+apiVersion: agentforge/v1
+kind: Skill
+metadata:
+  name: policy-qa
+  version: "1.0.0"
+  description: Answer policy and process questions strictly from retrieved passages.
+spec:
+  tools: [kb_search]
+  prompt_fragment: |
+    Answer policy questions only from retrieved passages. If no passage supports the
+    claim, say the evidence is missing. Cite every factual claim as [n] and list the
+    sources at the end.
+  examples:
+    - input: "What is the expense reimbursement limit?"
+      output: "The limit is stated in the policy [1]. Sources: [1] policy/expenses.md"
+    - input: "Can I approve my own travel request?"
+      output: "No — the policy requires a second approver [1]."

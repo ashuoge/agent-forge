@@ -1,0 +1,18 @@
+# Alertmanager routes critical alerts to a webhook. Replace the receiver with Slack/PagerDuty
+# in a real deployment; the local stack uses a no-op webhook so alerts are visible in the UI.
+route:
+  receiver: default
+  group_by: ["alertname", "slo"]
+  group_wait: 10s
+  group_interval: 1m
+  repeat_interval: 1h
+  routes:
+    - matchers: ['severity="page"']
+      receiver: default
+      repeat_interval: 15m
+
+receivers:
+  - name: default
+    webhook_configs:
+      - url: http://backend:8000/api/v1/observability/alerts
+        send_resolved: true

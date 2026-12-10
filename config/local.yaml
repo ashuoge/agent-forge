@@ -1,0 +1,16 @@
+# Local development: docker compose + Ollama. Zero paid API keys required.
+app:
+  debug: true
+
+logging:
+  level: DEBUG
+
+models:
+  default_alias: balanced
+
+observability:
+  otel_enabled: false
+
+online_eval:
+  enabled: true
+  sample_ratio: 0.02

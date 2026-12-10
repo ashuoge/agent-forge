@@ -1,0 +1,62 @@
+# Production: three replicas, immutable digests, HPA, PDB, strict network policy.
+backend:
+  replicaCount: 3
+  image:
+    repository: ghcr.io/agentforge/agentforge-backend
+    tag: "0.1.0"
+    digest: ""  # required in prod; release workflow pins the immutable digest
+  resources:
+    requests: {cpu: 500m, memory: 1Gi}
+    limits: {cpu: "2", memory: 2Gi}
+  podAnnotations:
+    prometheus.io/scrape: "true"
+
+frontend:
+  replicaCount: 2
+  image:
+    repository: ghcr.io/agentforge/agentforge-frontend
+    tag: "0.1.0"
+    digest: ""
+
+config:
+  appEnv: prod
+  databaseUrl: postgresql+asyncpg://agentforge:CHANGE_ME@postgres:5432/agentforge
+  redisUrl: redis://redis:6379/0
+  qdrantUrl: http://qdrant:6333
+  # In prod prefer a hosted model endpoint; local Ollama is allowed but not recommended.
+  ollamaBaseUrl: http://ollama:11434
+  openaiBaseUrl: https://api.openai.com/v1
+  otelEnabled: "true"
+  otelSampleRatio: "0.1"
+  onlineEvalSampleRatio: "0.01"
+
+secrets:
+  create: false
+  existingSecret: agentforge-secrets
+
+migration:
+  enabled: true
+
+ingress:
+  enabled: true
+  className: nginx
+  host: agentforge.example.com
+
+autoscaling:
+  enabled: true
+  minReplicas: 3
+  maxReplicas: 10
+  targetCPUUtilizationPercentage: 65
+
+podDisruptionBudget:
+  enabled: true
+  minAvailable: 2
+
+networkPolicy:
+  enabled: true
+  ingressNamespace: ingress-nginx
+  monitoringNamespace: monitoring
+  allowExternalModelApi: true
+
+serviceMonitor:
+  enabled: true

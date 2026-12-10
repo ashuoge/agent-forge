@@ -1,0 +1,13 @@
+# Behaviour eval suite (artifact). Thresholds live here, never in Python (spec rule 7).
+metadata:
+  name: customer-support-v1
+spec:
+  dataset: evals/datasets/customer-support.jsonl
+  config:
+    top_k: 5
+    recall_ks: [1, 5, 10]
+  gates:
+    absolute:
+      recall_at_5: 0.8
+      success_rate: 0.5
+  baseline: evals/baselines/customer-support.json

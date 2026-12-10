@@ -1,0 +1,52 @@
+# ArgoCD applications: same Helm chart, different value files (same images per env).
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: agentforge-staging
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/agentforge/agentforge.git
+    targetRevision: main
+    path: deploy/helm/agentforge
+    helm:
+      valueFiles:
+        - values-staging.yaml
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: agentforge
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - ApplyOutOfSyncOnly=true
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: agentforge-prod
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/agentforge/agentforge.git
+    targetRevision: main
+    path: deploy/helm/agentforge
+    helm:
+      valueFiles:
+        - values-prod.yaml
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: agentforge
+  syncPolicy:
+    automated:
+      prune: false
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - ApplyOutOfSyncOnly=true
+  # Production promotion is gated by the eval-gate + release workflow; Argo only
+  # reconciles the digest that was merged into values-prod.yaml.

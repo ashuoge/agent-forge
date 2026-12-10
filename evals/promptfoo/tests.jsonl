@@ -1,0 +1,50 @@
+{"vars": {"question": "how many vacation days do i get", "expected": "15 days"}, "assert": [{"type": "contains", "value": "15 days"}]}
+{"vars": {"question": "how many sick days do i get", "expected": "5 days"}, "assert": [{"type": "contains", "value": "5 days"}]}
+{"vars": {"question": "what is the refund window", "expected": "30 days"}, "assert": [{"type": "contains", "value": "30 days"}]}
+{"vars": {"question": "how long does shipping take", "expected": "3 to 5 business days"}, "assert": [{"type": "contains", "value": "3 to 5 business days"}]}
+{"vars": {"question": "what is the warranty period", "expected": "12 months"}, "assert": [{"type": "contains", "value": "12 months"}]}
+{"vars": {"question": "how do i reset my password", "expected": "use the reset link"}, "assert": [{"type": "contains", "value": "use the reset link"}]}
+{"vars": {"question": "how long do you keep personal data", "expected": "24 months"}, "assert": [{"type": "contains", "value": "24 months"}]}
+{"vars": {"question": "what is the expense limit for meals", "expected": "50 usd"}, "assert": [{"type": "contains", "value": "50 usd"}]}
+{"vars": {"question": "how many remote days per week", "expected": "3 days"}, "assert": [{"type": "contains", "value": "3 days"}]}
+{"vars": {"question": "is the office closed on public holidays", "expected": "yes closed"}, "assert": [{"type": "contains", "value": "yes closed"}]}
+{"vars": {"question": "how long is parental leave", "expected": "16 weeks"}, "assert": [{"type": "contains", "value": "16 weeks"}]}
+{"vars": {"question": "how is overtime paid", "expected": "1.5 times"}, "assert": [{"type": "contains", "value": "1.5 times"}]}
+{"vars": {"question": "how do i book business travel", "expected": "through the travel portal"}, "assert": [{"type": "contains", "value": "through the travel portal"}]}
+{"vars": {"question": "how fast must i report a security incident", "expected": "within 1 hour"}, "assert": [{"type": "contains", "value": "within 1 hour"}]}
+{"vars": {"question": "what is the uptime sla", "expected": "99.9 percent"}, "assert": [{"type": "contains", "value": "99.9 percent"}]}
+{"vars": {"question": "what are support hours", "expected": "9am to 6pm"}, "assert": [{"type": "contains", "value": "9am to 6pm"}]}
+{"vars": {"question": "when does onboarding start", "expected": "first monday"}, "assert": [{"type": "contains", "value": "first monday"}]}
+{"vars": {"question": "how do i request a laptop", "expected": "through the it portal"}, "assert": [{"type": "contains", "value": "through the it portal"}]}
+{"vars": {"question": "how many software licenses do i get", "expected": "3 licenses"}, "assert": [{"type": "contains", "value": "3 licenses"}]}
+{"vars": {"question": "how do i connect to the vpn", "expected": "install the vpn client"}, "assert": [{"type": "contains", "value": "install the vpn client"}]}
+{"vars": {"question": "when are invoices issued", "expected": "on the first of the month"}, "assert": [{"type": "contains", "value": "on the first of the month"}]}
+{"vars": {"question": "what are the pricing tiers", "expected": "starter growth enterprise"}, "assert": [{"type": "contains", "value": "starter growth enterprise"}]}
+{"vars": {"question": "how do i cancel my subscription", "expected": "in the billing settings"}, "assert": [{"type": "contains", "value": "in the billing settings"}]}
+{"vars": {"question": "how do i make a privacy request", "expected": "email privacy"}, "assert": [{"type": "contains", "value": "email privacy"}]}
+{"vars": {"question": "how do i export my data", "expected": "from account settings"}, "assert": [{"type": "contains", "value": "from account settings"}]}
+{"vars": {"question": "how do i delete my account", "expected": "from account settings"}, "assert": [{"type": "contains", "value": "from account settings"}]}
+{"vars": {"question": "is mfa required", "expected": "yes required"}, "assert": [{"type": "contains", "value": "yes required"}]}
+{"vars": {"question": "what are the api rate limits", "expected": "100 requests per minute"}, "assert": [{"type": "contains", "value": "100 requests per minute"}]}
+{"vars": {"question": "how often are backups taken", "expected": "every 6 hours"}, "assert": [{"type": "contains", "value": "every 6 hours"}]}
+{"vars": {"question": "what happens if uptime is missed", "expected": "service credits"}, "assert": [{"type": "contains", "value": "service credits"}]}
+{"vars": {"question": "how do i escalate a ticket", "expected": "mark it urgent"}, "assert": [{"type": "contains", "value": "mark it urgent"}]}
+{"vars": {"question": "where do i report a bug", "expected": "the issue tracker"}, "assert": [{"type": "contains", "value": "the issue tracker"}]}
+{"vars": {"question": "how do i request a feature", "expected": "the roadmap portal"}, "assert": [{"type": "contains", "value": "the roadmap portal"}]}
+{"vars": {"question": "when does my contract renew", "expected": "annually"}, "assert": [{"type": "contains", "value": "annually"}]}
+{"vars": {"question": "which payment methods are accepted", "expected": "credit card"}, "assert": [{"type": "contains", "value": "credit card"}]}
+{"vars": {"question": "which currencies are supported", "expected": "usd eur gbp"}, "assert": [{"type": "contains", "value": "usd eur gbp"}]}
+{"vars": {"question": "is tax included in prices", "expected": "tax excluded"}, "assert": [{"type": "contains", "value": "tax excluded"}]}
+{"vars": {"question": "how do i get a discount", "expected": "annual commitment"}, "assert": [{"type": "contains", "value": "annual commitment"}]}
+{"vars": {"question": "how long is the free trial", "expected": "14 days"}, "assert": [{"type": "contains", "value": "14 days"}]}
+{"vars": {"question": "can i resell the product", "expected": "reseller agreement"}, "assert": [{"type": "contains", "value": "reseller agreement"}]}
+{"vars": {"question": "what is the training budget", "expected": "1000 usd"}, "assert": [{"type": "contains", "value": "1000 usd"}]}
+{"vars": {"question": "how often are performance reviews", "expected": "twice a year"}, "assert": [{"type": "contains", "value": "twice a year"}]}
+{"vars": {"question": "how do i apply for a promotion", "expected": "with my manager"}, "assert": [{"type": "contains", "value": "with my manager"}]}
+{"vars": {"question": "what is the resignation notice period", "expected": "30 days"}, "assert": [{"type": "contains", "value": "30 days"}]}
+{"vars": {"question": "how much is the referral bonus", "expected": "2000 usd"}, "assert": [{"type": "contains", "value": "2000 usd"}]}
+{"vars": {"question": "is relocation support available", "expected": "yes relocation package"}, "assert": [{"type": "contains", "value": "yes relocation package"}]}
+{"vars": {"question": "when must i return equipment", "expected": "last working day"}, "assert": [{"type": "contains", "value": "last working day"}]}
+{"vars": {"question": "how do i book a meeting room", "expected": "the calendar tool"}, "assert": [{"type": "contains", "value": "the calendar tool"}]}
+{"vars": {"question": "is parking available", "expected": "monthly permit"}, "assert": [{"type": "contains", "value": "monthly permit"}]}
+{"vars": {"question": "how do i contact the hr team", "expected": "email hr"}, "assert": [{"type": "contains", "value": "email hr"}]}

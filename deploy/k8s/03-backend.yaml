@@ -1,0 +1,126 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: agentforge-migrate
+  namespace: agentforge
+spec:
+  backoffLimit: 3
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: agentforge-backend
+        app.kubernetes.io/component: migration
+    spec:
+      restartPolicy: Never
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        fsGroup: 10001
+      containers:
+        - name: migrate
+          image: agentforge-backend:0.1.0
+          command: ["alembic", "upgrade", "head"]
+          envFrom:
+            - configMapRef:
+                name: agentforge-config
+          env:
+            - name: AGENTFORGE_JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: agentforge-secrets
+                  key: jwt-secret
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: agentforge-backend
+  namespace: agentforge
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: agentforge-backend
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: agentforge-backend
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        fsGroup: 10001
+      containers:
+        - name: backend
+          image: agentforge-backend:0.1.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8000
+          envFrom:
+            - configMapRef:
+                name: agentforge-config
+          env:
+            - name: AGENTFORGE_JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: agentforge-secrets
+                  key: jwt-secret
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            failureThreshold: 6
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 20
+            periodSeconds: 20
+          resources:
+            requests: {cpu: 250m, memory: 512Mi}
+            limits: {cpu: "1", memory: 1Gi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+            - name: var
+              mountPath: /app/var
+            - name: generated-prompts
+              mountPath: /app/prompts/generated
+      volumes:
+        - name: tmp
+          emptyDir: {}
+        - name: var
+          emptyDir: {}
+        - name: generated-prompts
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: agentforge-backend
+  namespace: agentforge
+spec:
+  selector:
+    app.kubernetes.io/name: agentforge-backend
+  ports:
+    - name: http
+      port: 8000
+      targetPort: http

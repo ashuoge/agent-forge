@@ -1,0 +1,114 @@
+# Default values. Environment overlays live in values-{local,staging,prod}.yaml.
+nameOverride: ""
+fullnameOverride: ""
+
+backend:
+  image:
+    repository: ghcr.io/agentforge/agentforge-backend
+    tag: "0.1.0"
+    # Prefer an immutable digest in staging/prod; when set it wins over the tag.
+    digest: ""
+  imagePullPolicy: IfNotPresent
+  replicaCount: 1
+  service:
+    port: 8000
+  resources:
+    requests:
+      cpu: 250m
+      memory: 512Mi
+    limits:
+      cpu: "1"
+      memory: 1Gi
+  env: {}
+  podAnnotations: {}
+
+frontend:
+  image:
+    repository: ghcr.io/agentforge/agentforge-frontend
+    tag: "0.1.0"
+    digest: ""
+  imagePullPolicy: IfNotPresent
+  replicaCount: 1
+  service:
+    port: 80
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 200m
+      memory: 256Mi
+
+config:
+  appEnv: local
+  databaseUrl: postgresql+asyncpg://agentforge:agentforge@postgres:5432/agentforge
+  redisUrl: redis://redis:6379/0
+  qdrantUrl: http://qdrant:6333
+  ollamaBaseUrl: http://ollama:11434
+  openaiBaseUrl: ""
+  ollamaDefaultModel: qwen2.5:3b-instruct
+  defaultAlias: balanced
+  # JSON array, parsed by pydantic-settings.
+  corsOrigins: '["http://localhost:5173"]'
+  otelEnabled: "false"
+  otelEndpoint: "http://otel-collector:4318"
+  otelSampleRatio: "0.1"
+  onlineEvalSampleRatio: "0.0"
+  requestTimeoutS: "120"
+  # Agentic SRE. Empty sreOpaUrl uses the in-process mirror of policies/sre_actions.rego.
+  sreOpaUrl: ""
+  sreAutoRemediate: "true"
+  sreTenant: ""
+
+secrets:
+  # When existingSecret is set the chart does not create a Secret.
+  create: true
+  existingSecret: ""
+  jwtSecret: "local-dev-jwt-secret-change-me"
+  fernetKey: ""
+  # Optional shared token Alertmanager must send as X-Alertmanager-Token.
+  alertmanagerToken: ""
+
+migration:
+  enabled: true
+  backoffLimit: 3
+
+serviceAccount:
+  create: true
+  name: ""
+  annotations: {}
+
+service:
+  type: ClusterIP
+
+ingress:
+  enabled: false
+  className: nginx
+  host: agentforge.local
+  annotations: {}
+  tls: []
+
+autoscaling:
+  enabled: false
+  minReplicas: 2
+  maxReplicas: 6
+  targetCPUUtilizationPercentage: 70
+
+podDisruptionBudget:
+  enabled: false
+  minAvailable: 1
+
+networkPolicy:
+  enabled: false
+  ingressNamespace: ingress-nginx
+  monitoringNamespace: monitoring
+  allowExternalModelApi: true
+
+serviceMonitor:
+  enabled: false
+  interval: 30s
+  labels: {}
+
+nodeSelector: {}
+tolerations: []
+affinity: {}

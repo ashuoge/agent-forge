@@ -1,0 +1,124 @@
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+  packages: write
+  id-token: write
+  pull-requests: write
+
+env:
+  REGISTRY: ghcr.io
+
+jobs:
+  build-sign:
+    name: build-sign-${{ matrix.component }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        component: [backend, frontend]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push (immutable digest)
+        id: build
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: deploy/Dockerfile.${{ matrix.component }}
+          push: true
+          tags: ${{ env.REGISTRY }}/${{ github.repository }}-${{ matrix.component }}:${{ github.ref_name }}
+          provenance: true
+          sbom: true
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+
+      - name: Trivy image scan
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: ${{ env.REGISTRY }}/${{ github.repository }}-${{ matrix.component }}@${{ steps.build.outputs.digest }}
+          severity: HIGH,CRITICAL
+          exit-code: "1"
+          ignore-unfixed: true
+
+      - name: SBOM (syft)
+        uses: anchore/sbom-action@v0
+        with:
+          image: ${{ env.REGISTRY }}/${{ github.repository }}-${{ matrix.component }}@${{ steps.build.outputs.digest }}
+          format: spdx-json
+          output-file: sbom-${{ matrix.component }}.spdx.json
+
+      - uses: sigstore/cosign-installer@v3
+
+      - name: Sign image (keyless)
+        run: |
+          cosign sign --yes "${{ env.REGISTRY }}/${{ github.repository }}-${{ matrix.component }}@${{ steps.build.outputs.digest }}"
+
+      - name: Save digest
+        run: echo "${{ steps.build.outputs.digest }}" > digest-${{ matrix.component }}.txt
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: digest-${{ matrix.component }}
+          path: digest-${{ matrix.component }}.txt
+          retention-days: 7
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sbom-${{ matrix.component }}
+          path: sbom-${{ matrix.component }}.spdx.json
+          retention-days: 30
+
+  pin-digests:
+    name: gitops-pin-digests
+    needs: build-sign
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: digest-*
+          merge-multiple: true
+
+      - name: Install yq
+        run: |
+          sudo curl -sSL -o /usr/local/bin/yq \
+            https://github.com/mikefarah/yq/releases/download/v4.44.3/yq_linux_amd64
+          sudo chmod +x /usr/local/bin/yq
+
+      - name: Pin immutable digests in staging values
+        run: |
+          yq -i '.backend.image.digest = "sha256:'"$(sed 's/^sha256://' digest-backend.txt)"'"' \
+            deploy/helm/agentforge/values-staging.yaml
+          yq -i '.frontend.image.digest = "sha256:'"$(sed 's/^sha256://' digest-frontend.txt)"'"' \
+            deploy/helm/agentforge/values-staging.yaml
+
+      - name: Open GitOps pull request
+        uses: peter-evans/create-pull-request@v7
+        with:
+          commit-message: "chore(deploy): pin ${{ github.ref_name }} image digests"
+          title: "chore(deploy): pin ${{ github.ref_name }} image digests"
+          body: |
+            Automated digest promotion for `${{ github.ref_name }}`.
+
+            Both images were built, scanned with Trivy, accompanied by SPDX SBOMs and signed
+            with cosign keyless. The digests above are immutable.
+
+            ArgoCD syncs staging from this file; production promotion follows the eval gate.
+          branch: release/pin-${{ github.ref_name }}
+          delete-branch: true
+          labels: deployment

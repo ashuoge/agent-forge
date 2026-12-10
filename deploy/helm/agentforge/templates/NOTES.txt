@@ -1,0 +1,17 @@
+AgentForge {{ .Chart.AppVersion }} installed in namespace {{ .Release.Namespace }}.
+
+Backend service : {{ include "agentforge.fullname" . }}-backend:{{ .Values.backend.service.port }}
+Frontend service: {{ include "agentforge.fullname" . }}-frontend:{{ .Values.frontend.service.port }}
+
+{{- if .Values.ingress.enabled }}
+
+Open: http://{{ .Values.ingress.host }}
+{{- else }}
+
+Port-forward the console:
+  kubectl -n {{ .Release.Namespace }} port-forward svc/{{ include "agentforge.fullname" . }}-frontend 5173:{{ .Values.frontend.service.port }}
+  open http://localhost:5173
+{{- end }}
+
+Behaviour versions are hot-swapped through traffic slots; roll back with:
+  agentforge POST /api/v1/agents/{id}/rollback {"version_id": "...", "env": "{{ .Values.config.appEnv }}"}

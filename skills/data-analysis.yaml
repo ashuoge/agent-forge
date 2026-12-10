@@ -1,0 +1,15 @@
+apiVersion: agentforge/v1
+kind: Skill
+metadata:
+  name: data-analysis
+  version: "1.0.0"
+  description: Query allow-listed tables with read-only SQL and summarise the rows.
+spec:
+  tools: [sql_query, calculator]
+  prompt_fragment: |
+    Gather the requested data with a single read-only SELECT, state the row count and the
+    time window, then summarise the result. Never invent rows; if the query fails, report
+    the failure and what would be needed to continue.
+  examples:
+    - input: "How many orders were created last week?"
+      output: "Ran SELECT ... returning 412 rows for 2026-11-29..2026-12-05; 412 orders."

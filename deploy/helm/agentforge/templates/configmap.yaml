@@ -1,0 +1,24 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "agentforge.fullname" . }}-config
+  labels:
+    {{- include "agentforge.labels" . | nindent 4 }}
+data:
+  AGENTFORGE_ENV: {{ .Values.config.appEnv | quote }}
+  AGENTFORGE_DATABASE__URL: {{ .Values.config.databaseUrl | quote }}
+  AGENTFORGE_REDIS__URL: {{ .Values.config.redisUrl | quote }}
+  AGENTFORGE_QDRANT__URL: {{ .Values.config.qdrantUrl | quote }}
+  AGENTFORGE_MODELS__OLLAMA_BASE_URL: {{ .Values.config.ollamaBaseUrl | quote }}
+  AGENTFORGE_MODELS__OPENAI_BASE_URL: {{ .Values.config.openaiBaseUrl | quote }}
+  AGENTFORGE_MODELS__OLLAMA_DEFAULT_MODEL: {{ .Values.config.ollamaDefaultModel | quote }}
+  AGENTFORGE_MODELS__DEFAULT_ALIAS: {{ .Values.config.defaultAlias | quote }}
+  AGENTFORGE_SERVER__CORS_ORIGINS: {{ .Values.config.corsOrigins | quote }}
+  AGENTFORGE_SERVER__REQUEST_TIMEOUT_S: {{ .Values.config.requestTimeoutS | quote }}
+  AGENTFORGE_OBSERVABILITY__OTEL_ENABLED: {{ .Values.config.otelEnabled | quote }}
+  AGENTFORGE_OBSERVABILITY__OTEL_ENDPOINT: {{ .Values.config.otelEndpoint | quote }}
+  AGENTFORGE_OBSERVABILITY__OTEL_SAMPLE_RATIO: {{ .Values.config.otelSampleRatio | quote }}
+  AGENTFORGE_ONLINE_EVAL__SAMPLE_RATIO: {{ .Values.config.onlineEvalSampleRatio | quote }}
+  AGENTFORGE_SRE__OPA_URL: {{ .Values.config.sreOpaUrl | quote }}
+  AGENTFORGE_SRE__AUTO_REMEDIATE: {{ .Values.config.sreAutoRemediate | quote }}
+  AGENTFORGE_SRE__TENANT: {{ .Values.config.sreTenant | quote }}

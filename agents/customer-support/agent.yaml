@@ -1,0 +1,34 @@
+apiVersion: agentforge/v1
+kind: Agent
+metadata:
+  name: customer-support
+  version: 1.0.0
+spec:
+  graph: react
+  model:
+    alias: balanced
+    fallback: cheap
+    max_tokens_budget: 8000
+  prompts:
+    system: prompts/customer-support.system.md@sha256:f52f89625e6c87682b0c62b8ac8d7e46ff8cbc6d95d0ff1e75ad8c708f990d28
+  tools:
+    allow: [calculator, kb_search]
+    deny: [sql_query, file_read]
+  skills:
+    allow: [policy-qa, doc-summarize]
+  guardrails:
+    input: policies/guardrail_input.rego@sha256:196f5d6ac29e217fc658efea85ca3b41d4a91c7d1fb69e520273b8b322147ac3
+    output: policies/guardrail_output.rego@sha256:df60ba961cb5993e84a223c650ba3d0f0364c829e46d0b1012a644f775c5148d
+  memory:
+    short_term: summarize_after_8_turns
+    long_term: enabled
+  limits:
+    max_turns: 8
+    timeout_s: 60
+    cost_budget_usd: 0.05
+  evaluation:
+    suite: evals/customer-support-v1.yaml
+    gates:
+      regression: {faithfulness: -0.03, task_success: -0.02}
+      absolute: {task_success: 0.85, citation_accuracy: 0.90}
+      cost: {p95_usd: 0.06, p95_latency_ms: 6000}

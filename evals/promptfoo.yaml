@@ -1,0 +1,35 @@
+# Promptfoo configuration for the customer-support behaviour evaluation.
+#
+# This is the declarative, tool-agnostic companion to the in-repo regression CLI
+# (`scripts/eval_regression.py`): both read the same golden set, and every assertion lives in
+# configuration here — never hard-coded in Python test files (spec rule 11.5).
+#
+# Run against a live backend:
+#   export AGENTFORGE_API_KEY=af_...
+#   export AGENTFORGE_COLLECTION_ID=<kb collection uuid>
+#   npx promptfoo@latest eval -c evals/promptfoo.yaml
+#
+# The HTTP provider posts the rendered prompt to the grounded-answering endpoint and extracts
+# the cited answer from the JSON response.
+description: AgentForge customer-support RAG evaluation
+prompts:
+  - "{{question}}"
+providers:
+  - id: http
+    label: agentforge-kb-answer
+    config:
+      url: ${AGENTFORGE_BASE_URL:-http://localhost:8000}/api/v1/kb/answer
+      method: POST
+      headers:
+        Content-Type: application/json
+        Authorization: Bearer ${AGENTFORGE_API_KEY}
+      body:
+        question: "{{prompt}}"
+        collection_id: ${AGENTFORGE_COLLECTION_ID}
+        top_k: 5
+      transformResponse: json.answer
+tests: file://promptfoo/tests.jsonl
+defaultTest:
+  options:
+    # Answers must include a citation marker when the knowledge base has evidence.
+    rubricPrompt: prompts/eval-judge/rubric.md

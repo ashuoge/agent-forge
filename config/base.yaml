@@ -1,0 +1,171 @@
+# Base configuration shared by every environment.
+# Environment-specific files (config/{local,staging,prod}.yaml) are deep-merged on top.
+# Values here are non-secret defaults; secrets come from environment variables (.env).
+
+app:
+  name: agentforge
+  version: "0.1.0"
+  debug: false
+
+server:
+  host: 0.0.0.0
+  port: 8000
+  cors_origins:
+    - http://localhost:5173
+  request_timeout_s: 120
+
+logging:
+  level: INFO
+  json: true
+
+database:
+  url: postgresql+asyncpg://agentforge:agentforge@postgres:5432/agentforge
+  pool_size: 10
+  max_overflow: 20
+  echo: false
+
+redis:
+  url: redis://redis:6379/0
+
+qdrant:
+  url: http://qdrant:6333
+  # Local, zero-cost embedding for the default zero-key local path.
+  embedding_dim: 384
+  embedding_model: BAAI/bge-small-en-v1.5
+
+models:
+  # Provider connectivity. `bedrock` is skipped gracefully when no credentials exist.
+  ollama_base_url: http://ollama:11434
+  openai_base_url: ""            # e.g. Azure OpenAI / vLLM / third-party compatible endpoint
+  ollama_default_model: qwen2.5:3b-instruct
+  default_alias: balanced
+  request_timeout_s: 120
+  max_retries: 2
+  backoff_base_s: 0.2
+
+cache:
+  llm_exact_ttl_s: 3600
+  llm_semantic_enabled: false
+  llm_semantic_threshold: 0.95
+
+quota:
+  enabled: true
+  soft_ratio: 0.8
+
+tools:
+  # Scheduling
+  default_timeout_s: 10.0
+  max_retries: 1            # only applied to idempotent tools
+  backoff_base_s: 0.1
+  circuit_threshold: 3      # consecutive failures before the breaker opens
+  circuit_cooldown_s: 10.0  # fast-fail window while open
+  max_concurrency: 8
+  # file_read sandbox
+  file_sandbox_dir: ""      # empty -> <repo>/var/sandbox
+  file_max_bytes: 262144
+  # http_fetch
+  http_allowlist: []        # empty -> every host is refused
+  http_timeout_s: 10.0
+  http_max_bytes: 262144
+  # sql_query (read-only). Empty allow-list refuses all SQL.
+  sql_allowlist: []
+  # kb_search
+  kb_default_collection: kb_default
+  kb_score_threshold: 0.0
+
+rag:
+  # M4 knowledge-base defaults.
+  storage_dir: ""             # empty -> <repo>/var/kb (raw uploaded files)
+  collection_prefix: kb_      # Qdrant collection name prefix
+  chunk_strategy: fixed       # fixed | heading
+  chunk_size: 800
+  chunk_overlap: 100
+  embedding_alias: ""         # empty -> models.default_alias
+  embedding_batch_size: 32
+  embedding_max_retries: 3
+  top_k: 8
+  score_threshold: 0.0
+  fusion: rrf                 # rrf | weighted
+  rrf_k: 60
+  vector_weight: 0.6
+  fulltext_weight: 0.4
+  rerank: none                # none | llm | cross_encoder
+  rerank_top_n: 8
+  rerank_model: ""
+  query_rewrite: "off"        # off | multi_query | hyde
+  multi_query_count: 3
+  injection_scan: true        # detect indirect prompt injection in retrieved docs
+  max_context_chars: 6000
+  min_evidence_score: 0.0     # below this the answer refuses ("no evidence")
+  ingestion_concurrency: 4
+
+runtime:
+  # M2 agent runtime defaults; per-agent values come from the behaviour artifact.
+  default_alias: balanced
+  max_turns: 8
+  timeout_s: 60.0
+  temperature: 0.2
+  loop_threshold: 3          # same tool+args this many times -> interrupt the loop
+  history_limit: 20          # short-term sliding window (turns loaded as context)
+  max_input_chars: 8000
+  context_budget_tokens: 4000  # default per-model-call context window (token budget)
+
+memory:
+  # M2: long-term facts in Postgres (surfaced in the system prompt), short-term Redis cache.
+  long_term_enabled: true
+  short_term_enabled: false  # Redis cache, opt-in
+  short_term_ttl_s: 3600
+  long_term_max_facts: 50
+
+temporal:
+  # Durable execution is opt-in: local zero-cost runs use the in-process runner.
+  enabled: false
+  host: temporal:7233
+  namespace: default
+  task_queue: agentforge
+  run_timeout_s: 300
+
+observability:
+  otel_enabled: false
+  otel_endpoint: http://otel-collector:4318
+  otel_service_name: agentforge-backend
+  otel_sample_ratio: 1.0
+  metrics_enabled: true
+  # drift detection
+  drift_z_threshold: 2.0
+  drift_min_samples: 20
+  drift_rel_threshold: 0.2       # 20% relative mean shift flags a signal
+  # alert thresholds
+  alert_error_rate: 0.05
+  alert_p95_ms: 5000
+  alert_budget_ratio: 0.8
+  alert_tool_failure_rate: 0.2
+  alert_cost_increase_ratio: 0.2
+
+evals:
+  # M6 judge is an opt-in artifact; the offline golden-set path needs no model.
+  judge_enabled: false
+  judge_version: judge-v1
+  rubric_path: prompts/eval-judge/rubric.md
+  storage_dir: ""            # empty -> <repo>/var/evals
+
+online_eval:
+  enabled: true
+  sample_ratio: 0.02
+
+sre:
+  # M12 Agentic SRE. Empty opa_url uses the in-process L0-L3 mirror of sre_actions.rego.
+  opa_url: ""
+  opa_timeout_s: 1.0
+  auto_remediate: true        # execute OPA-allowed L2 actions without waiting for a human
+  daily_action_quota: 5       # successful non-dry-run actions per tenant per day
+  lookback_hours: 1           # context window for traces/changes/signals
+  max_hypotheses: 3
+  webhook_token: ""           # set in prod; Alertmanager sends X-Alertmanager-Token
+  tenant: ""                  # fallback tenant slug when the payload has no tenant label
+  kubernetes_enabled: false   # restart_pod/scale_replicas need a working kubectl context
+  kubectl_timeout_s: 20.0
+
+retention:
+  sessions_days: 30
+  audit_days: 0            # 0 = keep forever (audit is immutable)

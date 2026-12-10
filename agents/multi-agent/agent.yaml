@@ -1,0 +1,25 @@
+apiVersion: agentforge/v1
+kind: Agent
+metadata:
+  name: multi-agent
+  version: 1.0.0
+spec:
+  graph: plan_execute
+  model:
+    alias: balanced
+    fallback: cheap
+    max_tokens_budget: 8000
+  prompts:
+    system: prompts/multi-agent.system.md@sha256:756e9394142e93c2360e5e3917a49ecd396b7ff029a103587d7324d9fecfe379
+  tools:
+    allow: [calculator, kb_search, sql_query]
+    deny: [file_read]
+  skills:
+    allow: [policy-qa, data-analysis, doc-summarize]
+  guardrails:
+    input: policies/guardrail_input.rego@sha256:196f5d6ac29e217fc658efea85ca3b41d4a91c7d1fb69e520273b8b322147ac3
+    output: policies/guardrail_output.rego@sha256:df60ba961cb5993e84a223c650ba3d0f0364c829e46d0b1012a644f775c5148d
+  limits:
+    max_turns: 10
+    timeout_s: 90
+    cost_budget_usd: 0.05

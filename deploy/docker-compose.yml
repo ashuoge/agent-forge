@@ -1,0 +1,146 @@
+# AgentForge local stack: `docker compose -f deploy/docker-compose.yml up -d`
+# Everything needed for the local development stack runs here; no paid API keys required.
+name: agentforge
+
+x-backend-env: &backend-env
+  AGENTFORGE_ENV: ${AGENTFORGE_ENV:-local}
+  AGENTFORGE_DATABASE__URL: postgresql+asyncpg://agentforge:agentforge@postgres:5432/agentforge
+  AGENTFORGE_REDIS__URL: redis://redis:6379/0
+  AGENTFORGE_QDRANT__URL: http://qdrant:6333
+  AGENTFORGE_MODELS__OLLAMA_BASE_URL: http://ollama:11434
+  AGENTFORGE_JWT_SECRET: ${AGENTFORGE_JWT_SECRET:-dev-only-change-me}
+  AGENTFORGE_FERNET_KEY: ${AGENTFORGE_FERNET_KEY:-}
+  AGENTFORGE_OBSERVABILITY__OTEL_ENDPOINT: http://otel-collector:4318
+  # OPA sidecar; empty string falls back to the in-process tool rules.
+  AGENTFORGE_TOOLS__OPA_URL: http://opa:8181
+  # Agentic SRE action gating (policies/sre_actions.rego) + tenant for Alertmanager.
+  AGENTFORGE_SRE__OPA_URL: http://opa:8181
+  AGENTFORGE_SRE__TENANT: ${AGENTFORGE_SRE_TENANT:-default}
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: agentforge
+      POSTGRES_PASSWORD: agentforge
+      POSTGRES_DB: agentforge
+    ports: ["5432:5432"]
+    volumes: ["pgdata:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U agentforge -d agentforge"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    ports: ["6379:6379"]
+    volumes: ["redisdata:/data"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  qdrant:
+    image: qdrant/qdrant:v1.12.1
+    ports: ["6333:6333", "6334:6334"]
+    volumes: ["qdrantdata:/qdrant/storage"]
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c ':> /dev/tcp/127.0.0.1/6333' || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  # Default, zero-cost model provider. Pull a small model once:
+  #   docker compose -f deploy/docker-compose.yml exec ollama ollama pull qwen2.5:3b-instruct
+  ollama:
+    image: ollama/ollama:0.5.4
+    ports: ["11434:11434"]
+    volumes: ["ollamadata:/root/.ollama"]
+
+  # Tool-call authorization/parameter policy (policies/tool_policy.rego).
+  opa:
+    image: openpolicyagent/opa:0.70.0
+    command: ["run", "--server", "--addr=0.0.0.0:8181", "/policies"]
+    ports: ["8181:8181"]
+    volumes: ["../policies:/policies:ro"]
+
+  backend:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.backend
+    environment: *backend-env
+    ports: ["8000:8000"]
+    depends_on:
+      postgres: {condition: service_healthy}
+      redis: {condition: service_healthy}
+      qdrant: {condition: service_healthy}
+    command: >
+      sh -c "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000"
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://localhost:8000/healthz', timeout=3).status==200 else 1)\""]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  frontend:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.frontend
+    environment:
+      BACKEND_URL: http://backend:8000
+    ports: ["5173:8080"]
+    depends_on:
+      backend: {condition: service_started}
+
+  prometheus:
+    image: prom/prometheus:v2.54.1
+    ports: ["9090:9090"]
+    volumes:
+      - "./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro"
+      - "./prometheus/alerts.yml:/etc/prometheus/alerts.yml:ro"
+
+  alertmanager:
+    image: prom/alertmanager:v0.27.0
+    ports: ["9093:9093"]
+    volumes:
+      - "./prometheus/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro"
+
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:0.111.0
+    command: ["--config=/etc/otelcol/config.yaml"]
+    ports: ["4317:4317", "4318:4318"]
+    volumes:
+      - "./otel-collector-config.yaml:/etc/otelcol/config.yaml:ro"
+
+  # Self-hosted trace UI (optional): docker compose --profile tracing up phoenix
+  # Point AGENTFORGE_OBSERVABILITY__OTEL_ENDPOINT at http://otel-collector:4318 and enable
+  # the otlphttp exporter in otel-collector-config.yaml to forward spans here.
+  phoenix:
+    image: arizephoenix/phoenix:latest
+    profiles: ["tracing"]
+    ports: ["6006:6006"]
+    environment:
+      PHOENIX_WORKING_DIR: /data
+    volumes: ["phoenixdata:/data"]
+
+  grafana:
+    image: grafana/grafana:11.2.0
+    ports: ["3000:3000"]
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+    volumes:
+      - "grafanadata:/var/lib/grafana"
+      - "./grafana/dashboards:/var/lib/grafana/dashboards:ro"
+      - "./grafana/provisioning:/etc/grafana/provisioning:ro"
+
+volumes:
+  pgdata: {}
+  redisdata: {}
+  qdrantdata: {}
+  ollamadata: {}
+  grafanadata: {}
+  phoenixdata: {}

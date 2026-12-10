@@ -1,0 +1,39 @@
+# Non-secret runtime configuration shared by the backend and the migration Job.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: agentforge-config
+  namespace: agentforge
+data:
+  AGENTFORGE_ENV: "staging"
+  AGENTFORGE_DATABASE__URL: "postgresql+asyncpg://agentforge:agentforge@postgres:5432/agentforge"
+  AGENTFORGE_REDIS__URL: "redis://redis:6379/0"
+  AGENTFORGE_QDRANT__URL: "http://qdrant:6333"
+  AGENTFORGE_MODELS__OLLAMA_BASE_URL: "http://ollama:11434"
+  AGENTFORGE_MODELS__OLLAMA_DEFAULT_MODEL: "qwen2.5:3b-instruct"
+  AGENTFORGE_MODELS__DEFAULT_ALIAS: "balanced"
+  AGENTFORGE_SERVER__CORS_ORIGINS: '["http://localhost:5173"]'
+  AGENTFORGE_OBSERVABILITY__OTEL_ENABLED: "false"
+  AGENTFORGE_OBSERVABILITY__OTEL_ENDPOINT: "http://otel-collector:4318"
+---
+# Replace every CHANGE_ME before applying. Prefer an external secret manager in real clusters.
+apiVersion: v1
+kind: Secret
+metadata:
+  name: agentforge-secrets
+  namespace: agentforge
+type: Opaque
+stringData:
+  jwt-secret: "CHANGE_ME-jwt-signing-secret"
+  fernet-key: ""
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: postgres-secret
+  namespace: agentforge
+type: Opaque
+stringData:
+  POSTGRES_USER: agentforge
+  POSTGRES_PASSWORD: CHANGE_ME-postgres-password
+  POSTGRES_DB: agentforge

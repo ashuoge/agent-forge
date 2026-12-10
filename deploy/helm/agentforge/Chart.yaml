@@ -1,0 +1,9 @@
+apiVersion: v2
+name: agentforge
+description: AI-native agent platform — gateway, runtime, RAG, evals, observability, governance.
+type: application
+version: 0.1.0
+appVersion: "0.1.0"
+home: https://github.com/agentforge/agentforge
+sources:
+  - https://github.com/agentforge/agentforge

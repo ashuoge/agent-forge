@@ -1,0 +1,16 @@
+# syntax=docker/dockerfile:1
+# AgentForge frontend image. Multi-stage: build with node, serve static via nginx.
+FROM node:20-alpine AS build
+WORKDIR /app
+COPY frontend/package.json frontend/package-lock.json* ./
+RUN npm install
+COPY frontend/ ./
+RUN npm run build
+
+FROM nginx:1.27-alpine AS runtime
+# Rendered by the official image entrypoint (envsubst); BACKEND_URL is a runtime value,
+# so the same image works in compose, staging and prod.
+COPY deploy/nginx.conf.template /etc/nginx/templates/default.conf.template
+COPY --from=build /app/dist /usr/share/nginx/html
+ENV BACKEND_URL=http://backend:8000
+EXPOSE 8080

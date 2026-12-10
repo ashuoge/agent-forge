@@ -1,0 +1,46 @@
+# Canary analysis: error rate, p95 latency and cost per request.
+# Assumes Prometheus scraping the backend /metrics endpoint (ServiceMonitor enabled).
+apiVersion: argoproj.io/v1alpha1
+kind: AnalysisTemplate
+metadata:
+  name: agentforge-canary-analysis
+  namespace: agentforge
+spec:
+  args:
+    - name: service
+      value: agentforge-backend
+  metrics:
+    - name: error-rate
+      interval: 1m
+      count: 3
+      successCondition: result[0] < 0.02
+      failureLimit: 1
+      provider:
+        prometheus:
+          address: http://prometheus.monitoring.svc.cluster.local:9090
+          query: |
+            sum(rate(agentforge_http_requests_total{status=~"5..",path!~"/metrics"}[2m]))
+            / clamp_min(sum(rate(agentforge_http_requests_total{path!~"/metrics"}[2m])), 1e-9)
+    - name: p95-latency
+      interval: 1m
+      count: 3
+      successCondition: result[0] < 2.5
+      failureLimit: 1
+      provider:
+        prometheus:
+          address: http://prometheus.monitoring.svc.cluster.local:9090
+          query: |
+            histogram_quantile(0.95,
+              sum(rate(agentforge_http_request_duration_seconds_bucket{path!~"/metrics"}[2m])) by (le)
+            )
+    - name: cost-per-request
+      interval: 1m
+      count: 3
+      successCondition: result[0] < 0.05
+      failureLimit: 1
+      provider:
+        prometheus:
+          address: http://prometheus.monitoring.svc.cluster.local:9090
+          query: |
+            sum(rate(agentforge_llm_cost_usd_total[5m]))
+            / clamp_min(sum(rate(agentforge_http_requests_total{path!~"/metrics"}[5m])), 1e-9)

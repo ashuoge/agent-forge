@@ -1,0 +1,79 @@
+# Alert rules for AgentForge (M7). Thresholds mirror config/base.yaml so code and ops agree:
+#   observability__alert_error_rate / alert_p95_ms / alert_budget_ratio /
+#   alert_tool_failure_rate / alert_cost_increase_ratio.
+groups:
+  - name: agentforge-slo
+    rules:
+      - alert: AgentForgeHighErrorRate
+        expr: |
+          sum(rate(agentforge_http_requests_total{status=~"5.."}[5m]))
+            / clamp_min(sum(rate(agentforge_http_requests_total[5m])), 0.001) > 0.05
+        for: 1m
+        labels:
+          severity: page
+          slo: availability
+        annotations:
+          summary: "HTTP error rate above 5% for 1m"
+          description: "5xx share is {{ $value | humanizePercentage }} — check /readyz and recent releases."
+          runbook_url: "docs/runbook.md#1-high-error-rate"
+
+      - alert: AgentForgeHighLatencyP95
+        expr: |
+          histogram_quantile(0.95,
+            sum by (le) (rate(agentforge_http_request_duration_seconds_bucket[5m]))) > 5
+        for: 1m
+        labels:
+          severity: page
+          slo: latency
+        annotations:
+          summary: "p95 latency above 5s for 1m"
+          description: "p95 is {{ $value | humanizeDuration }} — inspect slow spans in the Trace Viewer."
+          runbook_url: "docs/runbook.md#2-high-latency"
+
+      - alert: AgentForgeBudgetNearLimit
+        expr: max by (tenant, scope) (agentforge_budget_usage_ratio) > 0.8
+        for: 5m
+        labels:
+          severity: ticket
+          slo: cost
+        annotations:
+          summary: "Tenant {{ $labels.tenant }} has used >80% of its {{ $labels.scope }} budget"
+          description: "Usage ratio {{ $value | humanizePercentage }} — hard limit returns HTTP 429."
+          runbook_url: "docs/runbook.md#3-budget-exhaustion"
+
+      - alert: AgentForgeToolFailureRate
+        expr: |
+          sum(rate(agentforge_tool_calls_total{status!="success"}[5m]))
+            / clamp_min(sum(rate(agentforge_tool_calls_total[5m])), 0.001) > 0.2
+        for: 2m
+        labels:
+          severity: page
+          slo: tools
+        annotations:
+          summary: "Tool failure rate above 20%"
+          description: "Check circuit-breaker state and upstream tool health."
+          runbook_url: "docs/runbook.md#4-tool-failure-cascade"
+
+      - alert: AgentForgeEmptyRecallSpike
+        expr: increase(agentforge_rag_empty_recall_total[30m]) > 10
+        for: 10m
+        labels:
+          severity: ticket
+          slo: quality
+        annotations:
+          summary: "Empty-recall refusals rising"
+          description: "More grounded answers are being refused for lack of evidence — check ingestion and rerank."
+          runbook_url: "docs/runbook.md#5-empty-recall"
+
+      - alert: AgentForgeCostIncrease
+        expr: |
+          sum(rate(agentforge_llm_cost_usd_total[15m]))
+            > 1.2 * sum(rate(agentforge_llm_cost_usd_total[15m] offset 1h))
+        for: 10m
+        labels:
+          severity: ticket
+          slo: cost
+        annotations:
+          summary: "Model spend up more than 20% versus one hour ago"
+          description: "Inspect model alias routing and prompt growth (context budget trim events)."
+          runbook_url: "docs/runbook.md#6-cost-spike"

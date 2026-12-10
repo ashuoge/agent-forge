@@ -1,0 +1,14 @@
+apiVersion: agentforge/v1
+kind: Skill
+metadata:
+  name: doc-summarize
+  version: "1.0.0"
+  description: Summarise retrieved documents with an evidence list and confidence.
+spec:
+  tools: [kb_search, file_read]
+  prompt_fragment: |
+    Summarise only the retrieved material. Separate facts from inferences, cite each fact
+    as [n], and end with a short "Open questions" list when the evidence is incomplete.
+  examples:
+    - input: "Summarise the incident review."
+      output: "Three findings [1][2] and one open question."
